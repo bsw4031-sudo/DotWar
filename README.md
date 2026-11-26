@@ -1,97 +1,111 @@
 # DotWar
 
-Vite + React + TypeScript starter for a portrait-first territory strategy game.
+각자의 영토에서 시작해 병력을 생산하고, 그 병력으로 상대 영토를 점령하는 세로 화면용 전략 게임입니다.
+Vite + React + TypeScript로 만들었습니다.
 
-## Game rules
+> 개발 규칙과 AI 도구 협업 규칙은 [AGENTS.md](AGENTS.md), 현재 작업 상태는 [docs/HANDOFF.md](docs/HANDOFF.md)에 있습니다.
 
-- A pre-game upgrade screen shows saved credits and the player's garrison,
-  production, and troop capacity. Upgrades cost 10 credits per level band and
-  increase garrison by 2, production by 0.1 troop per second, or capacity by 1.
-- The starting balance is 0 credits. Winning a match awards 50 credits and
-  losing awards 10; credits and upgrade levels are saved in the browser.
-- The campaign has eight stages. Stages 1-7 have 6, 8, 9, 10, 12, 13, and 15
-  territories. Stage 8 matches stage 7 and adds a turret to one territory.
-  Stages 3-8 introduce two to four independent enemy AIs, which can attack one
-  another as well as the player. Victory unlocks the next stage; stage 8 remains
-  unlocked after completion, while a defeat keeps the current stage.
-- Territory positions are randomized on a spaced map at the start of each
-  match. No two territory centers are closer than 20 map units, so movement
-  between any pair takes at least 1.5 seconds at the default speed and their
-  circles stay apart. Territories start with 10 troops by default; the
-  player's home uses its upgraded garrison value.
-- A blinking yellow marker identifies the player's home until the first move
-  is ordered.
-- Player territories (red) use the upgraded production rate and capacity.
-  Enemy AIs receive one additional garrison, production, and capacity upgrade
-  per stage after stage 1; each AI has a distinct color. Neutral territories
-  (gray) do not produce troops.
-- Production stops when a territory reaches its capacity, shown by a pause icon.
-- Player orders send all troops from the source in groups of up to five every
-  250 ms, beginning 250 ms after the order. A new order while troops are queued
-  divides the remaining troops evenly across the active destinations, which
-  doubles the departure rate for two destinations.
-- The source troop count falls with each departing wave. Production pauses while
-  a source has troops queued to leave, then resumes one second after the last
-  wave departs.
-- Send by dragging to a destination, or by selecting a source and tapping the
-  destination.
-- A purple arrow shows the route. Opposing moving troops cancel one-for-one if
-  they collide in transit; friendly troops pass through each other.
-- The stage 8 turret has a dotted radius of 20 map units and intercepts one
-  hostile moving troop every 500 ms. A neutral turret attacks both sides; after
-  capture it attacks only factions hostile to its owner.
-- Arriving troops reinforce friendly territory. Attacks remove defenders
-  one-for-one; surviving troops capture the territory.
-- Every 2.5 seconds, each active enemy AI may launch at most one attack. It
-  considers adjacent hostile territories its source can outnumber after
-  accounting for production during travel, sends all troops, and prefers
-  immediate captures. An AI territory at capacity also attacks its nearest
-  hostile neighbor.
-- The player loses when all player territories are eliminated. The player wins
-  when all enemy AI territories are eliminated; neutral territories may remain.
-- The three-dot menu pauses active matches. Settings include a saved sound
-  effects toggle; abandoning a match returns to preparation without a reward.
+## 게임 규칙
 
-## Run locally
+아래 내용은 현재 코드의 동작 기준입니다. 코드와 테스트가 서로 다른 항목은 ⚠️로 표시했고,
+자세한 내용은 [docs/HANDOFF.md](docs/HANDOFF.md)의 "결정 필요"에 있습니다.
+
+### 진영
+- **아군**(빨강): 플레이어. **적군**: 스테이지에 따라 1~4명의 독립 AI가 각자 다른 색으로 나옵니다.
+  AI끼리도 서로 공격합니다. **중립**(회색): 병력을 생산하지 않습니다.
+- 모든 영토는 병력 10으로 시작합니다. 단, 플레이어 본진은 업그레이드한 주둔군 수치로 시작합니다.
+- 첫 이동 명령을 내리기 전까지는 플레이어 본진 위에 노란 표시가 깜빡입니다.
+
+### 생산
+- 아군과 적군 영토는 1초마다 병력을 생산합니다. 생산량은 0.1명 단위로 누적됩니다.
+- 영토의 병력이 수용량에 도달하면 생산이 멈추고, 일시정지 아이콘이 표시됩니다.
+- 병력이 출발 대기 중인 영토는 생산을 멈추고, 마지막 병력이 출발하고 1초 뒤에 생산을 재개합니다.
+- 포탑 영토는 병력을 생산하지 않습니다.
+
+### 이동과 전투
+- 아군 영토에서 목표 영토로 드래그하거나, 아군 영토를 누른 뒤 목표 영토를 누르면 병력을 보냅니다.
+- 출발 영토의 병력 **전부**를 보냅니다. 명령 0.25초 뒤부터 0.25초마다 최대 5명씩 출발합니다.
+- 출발 대기 중인 영토에서 새 명령을 내리면 남은 병력을 목표들에 똑같이 나눕니다.
+- 이동 시간은 거리에 비례합니다. 영토 사이 거리는 최소 20(맵 좌표 기준)이라 이동에 최소 1.5초가 걸립니다.
+- 이동 중인 적대 병력끼리 부딪히면 1:1로 상쇄됩니다. 같은 편 병력은 서로 통과합니다.
+- 도착한 병력은 같은 편 영토면 합쳐지고, 아니면 수비 병력과 1:1로 상쇄됩니다.
+  공격 병력이 남으면 그 영토를 점령합니다.
+
+### 포탑 (스테이지 8부터)
+- 포탑은 맵 가운데 띠(가로 35~65)에 배치되고, 반경 20 안의 적대 이동 병력을 0.5초마다 1명씩 제거합니다.
+- 중립 포탑은 모든 진영을 공격하고, 점령된 포탑은 소유자에게 적대적인 진영만 공격합니다.
+
+### 적 AI
+- 2.5초마다 AI 하나당 최대 1번 공격합니다. 인접한 영토 중 도착 시점의 생산량까지 계산해서
+  이길 수 있는 곳을 고르고, 병력이 가장 적은 목표를 우선합니다.
+- 수용량이 가득 찬 AI 영토는 가장 가까운 적대 영토(중립 제외)를 공격합니다.
+- ⚠️ 스테이지별 적 능력치(레벨 = 스테이지 - 1): 시작 병력 `10 + floor(레벨/5)×5`,
+  생산 `0.9 + 0.2×레벨`명/초, 수용량 `50 + 2×레벨`.
+
+### 승패와 캠페인
+- 아군 영토를 모두 잃으면 패배, 적 AI 영토를 모두 점령하면 승리합니다. 중립 영토는 남아 있어도 됩니다.
+- 캠페인은 50스테이지입니다. 승리하면 다음 스테이지가 열리고, 패배하면 같은 스테이지에 남습니다.
+  마지막 스테이지는 클리어 후에도 계속 플레이할 수 있습니다.
+- 스테이지가 오를수록 영토 수, 적 AI 수(최대 5), 포탑 수(스테이지 8에서 1개, 이후 10스테이지마다 1개씩, 최대 5)가 늘어납니다.
+  - ⚠️ 현재는 영토가 최대 16개, 적 AI가 최대 4명까지만 실제로 생성됩니다.
+- 영토 위치는 매 판 무작위로 정해집니다.
+- 스테이지 1에서는 기본 조작 가이드, 스테이지 8에서는 포탑 가이드가 먼저 나옵니다.
+
+### 업그레이드와 크레딧
+- 시작 크레딧은 0입니다. 승리하면 50 CR, 패배하면 10 CR을 받고, 게임을 포기하면 받지 않습니다.
+- 업그레이드 3종: 주둔군(⚠️ 코드는 레벨당 +1, 화면 표기는 +2), 생산력(+0.1명/초), 수용량(+1).
+  기본값은 주둔군 10, 생산력 1.0명/초, 수용량 50입니다.
+- 업그레이드 비용은 레벨 1~9는 10 CR, 10~19는 20 CR처럼 10레벨마다 10 CR씩 오릅니다.
+- 크레딧, 업그레이드, 스테이지 진행도, 효과음 설정은 브라우저(localStorage)에 저장됩니다.
+
+### 메뉴
+- 오른쪽 위 점 세 개 버튼으로 엽니다. 게임 중에 열면 게임이 일시정지됩니다.
+- 설정(효과음 켜기/끄기), 피드백 보내기, 진행도 초기화, 게임 포기(게임 중), 로그아웃 안내(준비 화면).
+
+## 실행 방법
 
 ```bash
 npm install
+cp .env.example .env   # Supabase 값을 채운다 (피드백 기능에 필요)
 npm run dev
 ```
 
-Use your browser's mobile device emulation to preview the portrait layout.
+브라우저의 모바일 기기 에뮬레이션으로 보면 세로 화면 레이아웃을 확인할 수 있습니다.
 
-## Build
+### 환경 변수
+
+| 이름 | 용도 |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase 프로젝트 URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase 공개(anon) 키 |
+
+## 빌드와 테스트
 
 ```bash
-npm run build
-npm test
-npm run preview
+npm run build    # 타입 검사 + 빌드
+npm test         # Vitest
+npm run preview  # 빌드 결과 미리보기
 ```
 
-## Coding conventions
+## 폴더 구조
 
-- Keep React component files under 200 lines where practical; split components
-  when a file grows beyond that.
-- In each `.tsx` file, separate imports, types/constants, component state and
-  hooks, effects, handlers, and JSX with the numbered `// === ... ===` sections.
-- Order imports as external libraries, internal components, hooks, utilities,
-  then styles.
-- Use PascalCase for component names and files, camelCase for variables and
-  functions, `handle` for event handlers, `on` for callback props, and
-  UPPER_SNAKE_CASE for fixed constants. Prefix booleans with `is`, `has`, or
-  `should`.
-- Destructure props, update state immutably, and avoid nested ternaries in JSX.
-  Move complex display conditions into named values.
-- Add brief JSDoc to utility functions and primary handlers. Explain why for
-  non-obvious logic and use `// TODO: ...` for known follow-up work.
+```
+src/
+├─ App.tsx          화면 전환, 게임 루프, 메뉴 상태 연결
+├─ game/            게임 규칙(model), 프로필·업그레이드(profile), 효과음(sound) — React 없는 순수 로직
+├─ components/      화면과 오버레이 UI
+├─ hooks/           입력 처리 훅
+├─ supabase.ts      Supabase 자동 생성 타입
+└─ supabaseClient.ts Supabase 클라이언트
+```
 
-## Deploy to Vercel
+## Vercel 배포
 
-Import this repository in Vercel and deploy with the Vite defaults:
+이 저장소를 Vercel에 가져와서 Vite 기본 설정으로 배포합니다.
 
 - Framework preset: **Vite**
 - Build command: `npm run build`
 - Output directory: `dist`
+- 환경 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 Vercel 프로젝트 설정에 추가합니다.
 
-The included `vercel.json` sends app routes to the SPA entry point.
+`vercel.json`은 모든 경로를 SPA 진입점으로 보냅니다.
