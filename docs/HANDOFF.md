@@ -14,19 +14,18 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 사용자가 답해야 진행할 수 있는 항목이다. 결정되면 결과를 적고 "최근 작업 기록"으로 옮긴다.
 
 1. **보스 스테이지 등 개별 난이도 예외**: 구조(`ENEMY_DIFFICULTY_OVERRIDES`)만 있고 비어 있다. 필요해지면 채운다.
-2. **주둔군 업그레이드 증가량**: 코드(`GARRISON_PER_UPGRADE_LEVEL`)는 레벨당 +1, 업그레이드 화면 문구와 테스트는 +2.
-3. **16개를 넘는 스테이지 영토 수**: `STAGE_DEFINITIONS`에는 영토가 최대 34개, 적 AI가 최대 5명인 스테이지가 있다.
-   하지만 영토 템플릿과 배치 슬롯은 16개, 적 템플릿은 4개뿐이라 실제로는 잘린다.
-   선택지는 둘이다: 템플릿/슬롯을 늘린다(이 경우 맵 크기나 최소 간격 규칙도 바꿔야 함), 또는 스테이지 정의를 줄인다.
+2. **맵 확장 여부**: 영토는 최대 16개, 적 AI는 최대 4명이다(영토 템플릿과 배치 슬롯 16개, 적 템플릿 4개).
+   더 늘리려면 맵 크기(스크롤/확대) 또는 영토 크기와 최소 간격 규칙을 바꿔야 하는 기획 작업이 필요하다.
 
 ## 알려진 문제
 
-- `npm test`: 88개 중 33개가 실패한다(2026-11-26 기준). 원인은 "결정 필요" 2번(1개)과 3번(32개)뿐이다.
-  결정 전까지는 새로 실패하는 테스트가 생기지 않았는지만 확인한다.
+- `npm test`: 88개 모두 통과한다(2026-11-27 기준).
+- 스테이지 테스트는 고정 난수(`() => 0.37`) 하나로만 맵 배치를 검사한다. 다른 난수에서도
+  16개 영토와 포탑 5개가 항상 간격을 지키는지는 아직 확인하지 않았다.
 - Git Bash에서 `npx vitest run`을 실행하면 모든 테스트가 `0 test`와
   `Cannot read properties of undefined (reading 'config')`로 실패한다. PowerShell이나 VS Code 터미널에서
   `npm test`로 실행하면 정상이다. 드라이브 문자 대소문자(`C:/`와 `c:\`) 차이로 vitest가 두 번 로드되는 것으로 추정된다.
-- `App.tsx`, `profile.ts`, `sound.ts`, `GameScreen.tsx`, `OverflowMenuButton.tsx` 등은 머리 주석보다
+- `App.tsx`, `sound.ts`, `GameScreen.tsx`, `OverflowMenuButton.tsx` 등은 머리 주석보다
   `// === 1. Import 영역 ===`이 먼저 나와서 AGENTS.md 4.1을 어긴다. 해당 파일을 수정할 때 같이 고친다.
 - 승리/패배 보상(50/10 CR)이 `profile.ts`, `GameScreen.tsx`, `UpgradeScreen.tsx`에 따로 적혀 있다.
 
@@ -40,6 +39,10 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 5. `TutorialOverlay`와 `TurretTutorialOverlay`를 공통 가이드 컴포넌트로 통합.
 
 ## 최근 작업 기록
+
+- 2026-11-27 · Claude Code · 스테이지 영토 수를 최대 16개, 적 AI를 최대 4명으로 맞춤(구간별로 다시 적게 시작하는
+  톱니 모양 유지). 주둔군 업그레이드를 레벨당 +2로 확정하고 `UPGRADE_INCREMENTS`로 상수화해 업그레이드 화면 문구도
+  이 값으로 만들게 함. `profile.ts`, `UpgradeScreen.tsx` 머리 주석 순서 수정. 테스트 88개 모두 통과.
 
 - 2026-11-26 · Claude Code · 적 난이도를 스테이지 구간별 공식으로 변경: `src/game/difficulty.ts` 추가
   (`ENEMY_DIFFICULTY_TIERS`, `ENEMY_DIFFICULTY_OVERRIDES`, `getEnemyStats`), `difficulty.test.ts` 추가.

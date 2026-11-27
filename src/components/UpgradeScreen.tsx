@@ -1,13 +1,14 @@
-// === 1. Import 영역 ===
 /**
  * @file UpgradeScreen.tsx
  * @title 업그레이드 화면
  * @description 보유 크레딧과 업그레이드, 게임 시작 UI를 표시합니다.
  */
+// === 1. Import 영역 ===
 import OverflowMenuButton from './OverflowMenuButton'
 import {
   getPlayerStats,
   getUpgradeCost,
+  UPGRADE_INCREMENTS,
 } from '../game/profile'
 import { STAGE_DEFINITIONS } from '../game/model'
 import type { PlayerProfile, UpgradeType } from '../game/profile'
@@ -27,9 +28,9 @@ const UPGRADE_CARDS: Array<{
   name: string
   amount: string
 }> = [
-  { type: 'garrison', name: '주둔군', amount: '+2' },
-  { type: 'production', name: '생산력', amount: '+0.1/초' },
-  { type: 'capacity', name: '수용량', amount: '+1' },
+  { type: 'garrison', name: '주둔군', amount: `+${UPGRADE_INCREMENTS.garrison}` },
+  { type: 'production', name: '생산력', amount: `+${(UPGRADE_INCREMENTS.production / 10).toFixed(1)}/초` },
+  { type: 'capacity', name: '수용량', amount: `+${UPGRADE_INCREMENTS.capacity}` },
 ]
 
 // === 3. 화면 컴포넌트 ===

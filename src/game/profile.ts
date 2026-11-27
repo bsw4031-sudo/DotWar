@@ -1,9 +1,9 @@
-// === 1. Import 영역 ===
 /**
  * @file profile.ts
  * @title 플레이어 프로필
  * @description 플레이어 진행 정보와 업그레이드 저장 로직을 관리합니다.
  */
+// === 1. Import 영역 ===
 import { STAGE_DEFINITIONS } from './model'
 import type { GameSettings } from './model'
 
@@ -36,7 +36,6 @@ type StoredPlayerProfile = Pick<PlayerProfile, 'credits' | 'upgrades'> & {
 
 const PROFILE_STORAGE_KEY = 'dotwar-player-profile'
 const STARTING_GARRISON = 10
-const GARRISON_PER_UPGRADE_LEVEL = 1
 const STARTING_PRODUCTION_TENTHS = 10
 const STARTING_CAPACITY = 50
 
@@ -51,10 +50,14 @@ export const DEFAULT_PLAYER_PROFILE: PlayerProfile = {
   },
 }
 
-const UPGRADE_DETAILS: Record<UpgradeType, { amount: number }> = {
-  garrison: { amount: GARRISON_PER_UPGRADE_LEVEL },
-  production: { amount: 1 },
-  capacity: { amount: 1 },
+/**
+ * Stat gained per upgrade level. Production is measured in tenths of a troop
+ * per second. The upgrade screen builds its labels from these values.
+ */
+export const UPGRADE_INCREMENTS: Record<UpgradeType, number> = {
+  garrison: 2,
+  production: 1,
+  capacity: 1,
 }
 
 // === 3. 프로필 및 업그레이드 로직 ===
@@ -71,12 +74,12 @@ export function getUpgradeCost(currentLevel: number): number {
 export function getPlayerStats(profile: PlayerProfile): PlayerStats {
   return {
     startingGarrison:
-      STARTING_GARRISON + (profile.upgrades.garrison - 1) * UPGRADE_DETAILS.garrison.amount,
+      STARTING_GARRISON + (profile.upgrades.garrison - 1) * UPGRADE_INCREMENTS.garrison,
     productionTenths:
       STARTING_PRODUCTION_TENTHS +
-      (profile.upgrades.production - 1) * UPGRADE_DETAILS.production.amount,
+      (profile.upgrades.production - 1) * UPGRADE_INCREMENTS.production,
     capacity:
-      STARTING_CAPACITY + (profile.upgrades.capacity - 1) * UPGRADE_DETAILS.capacity.amount,
+      STARTING_CAPACITY + (profile.upgrades.capacity - 1) * UPGRADE_INCREMENTS.capacity,
   }
 }
 
