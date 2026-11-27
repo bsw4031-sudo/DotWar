@@ -7,7 +7,7 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 
 | 작업 | 담당 도구 | 브랜치 | 상태 |
 |---|---|---|---|
-| (없음) | | | |
+| `model.ts` 분리 — 완료, `master` 병합 대기 | Claude Code | `refactor/split-model` | 테스트 88개 통과, 빌드 성공 |
 
 ## 결정 필요
 
@@ -31,7 +31,7 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 
 ## 리팩터링 후보 (우선순위 순)
 
-1. `src/game/model.ts`(약 1300줄) 분리: `types`, `constants`, `stages`, `mapGenerator`, `ai`, `combat`, `simulation`.
+1. `simulation.ts`의 `advanceGame`(약 190줄)을 출정 → 충돌 → 도착 → 포탑 → 생산 → 승패 단계별 함수로 분리.
 2. `App.tsx`의 게임 루프, 일시정지, 사운드 처리를 `useGameLoop`, `usePause`, `useGameSounds` 훅으로 분리하고,
    피드백 전송은 `services/feedback.ts`로 분리.
 3. `useTerritoryDrag`의 애니메이션 시계(`now`)를 별도 훅으로 분리.
@@ -39,6 +39,11 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 5. `TutorialOverlay`와 `TurretTutorialOverlay`를 공통 가이드 컴포넌트로 통합.
 
 ## 최근 작업 기록
+
+- 2026-11-27 · Claude Code · `refactor/split-model` 브랜치: `model.ts`(약 1300줄)를 `types`, `constants`, `stages`,
+  `movement`, `mapGenerator`, `ai`, `combat`, `setup`, `simulation`으로 분리. 함수 본문은 스크립트로 원문 그대로 옮겨서
+  동작 변경 없음. `model.ts`는 다시 내보내기만 해서 컴포넌트와 테스트의 import 경로는 그대로다.
+  의존 방향: `types` ← `constants` ← `movement` ← `mapGenerator`/`ai`/`combat` ← `setup` ← `simulation` (순환 없음).
 
 - 2026-11-27 · Claude Code · 스테이지 영토 수를 최대 16개, 적 AI를 최대 4명으로 맞춤(구간별로 다시 적게 시작하는
   톱니 모양 유지). 주둔군 업그레이드를 레벨당 +2로 확정하고 `UPGRADE_INCREMENTS`로 상수화해 업그레이드 화면 문구도

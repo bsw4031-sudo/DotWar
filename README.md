@@ -118,7 +118,20 @@ npm run preview  # 빌드 결과 미리보기
 ```
 src/
 ├─ App.tsx          화면 전환, 게임 루프, 메뉴 상태 연결
-├─ game/            게임 규칙(model), 적 난이도(difficulty), 프로필·업그레이드(profile), 효과음(sound) — React 없는 순수 로직
+├─ game/            React 없는 순수 게임 로직
+│  ├─ model.ts        진입점: 아래 모듈을 다시 내보냄 (컴포넌트는 여기서 import)
+│  ├─ types.ts        게임 타입
+│  ├─ constants.ts    고정 수치 (웨이브, 생산 주기, 포탑 사거리 등)
+│  ├─ stages.ts       스테이지 정의, 영토 템플릿
+│  ├─ difficulty.ts   구간별 적 난이도
+│  ├─ mapGenerator.ts 영토 배치, 연결선 생성
+│  ├─ setup.ts        새 게임의 초기 상태
+│  ├─ simulation.ts   게임 진행 리듀서 (출정, 생산, 재개)
+│  ├─ movement.ts     거리, 이동 시간, 병력 위치
+│  ├─ combat.ts       충돌, 포탑 요격, 도착 전투, 승패
+│  ├─ ai.ts           적 AI 판단
+│  ├─ profile.ts      프로필, 업그레이드, 저장
+│  └─ sound.ts        효과음
 ├─ components/      화면과 오버레이 UI
 ├─ hooks/           입력 처리 훅
 ├─ supabase.ts      Supabase 자동 생성 타입
