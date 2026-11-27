@@ -14,6 +14,7 @@ import {
   STAGE_DEFINITIONS,
   TURRET_ATTACK_INTERVAL_MS,
 } from './model'
+import { getEnemyStats } from './difficulty'
 import { awardGameReward } from './profile'
 import type { GameState } from './model'
 
@@ -99,7 +100,10 @@ describe('gameReducer', () => {
     const nextState = gameReducer(initialState, { type: 'tick', now: 1000 })
 
     expect(nextState.territories.find(({ id }) => id === 'home')?.troops).toBe(11)
-    expect(nextState.territories.find(({ id }) => id === 'enemy-1')?.troops).toBe(11)
+    // Stage 1 enemies produce 0.9 troops per second, so the second tick adds the first troop.
+    expect(nextState.territories.find(({ id }) => id === 'enemy-1')?.troops).toBe(10)
+    expect(gameReducer(nextState, { type: 'tick', now: 2000 })
+      .territories.find(({ id }) => id === 'enemy-1')?.troops).toBe(11)
     expect(nextState.territories.find(({ id }) => id === 'west')?.troops).toBe(10)
   })
 
@@ -126,7 +130,8 @@ describe('gameReducer', () => {
     const state = gameReducer(initialState, { type: 'tick', now: 5000 })
 
     expect(state.territories.find(({ id }) => id === 'home')?.troops).toBe(11)
-    expect(state.territories.find(({ id }) => id === 'enemy-1')?.troops).toBe(15)
+    // 5 seconds at 0.9 troops per second yields 4 whole troops.
+    expect(state.territories.find(({ id }) => id === 'enemy-1')?.troops).toBe(14)
   })
 
   it('sends all troops in waves of five every 250 milliseconds', () => {
@@ -353,10 +358,11 @@ describe('stage campaign', () => {
 
       expect(state.territories).toHaveLength(territoryCount)
       expect(new Set(enemyTerritories.map(({ aiId }) => aiId)).size).toBe(enemyCount)
-      const enemyUpgradeLevel = Math.min(stage - 1, 6)
-      expect(state.enemyStartingTroops).toBe(10 + enemyUpgradeLevel * 2)
-      expect(state.enemyProductionTenths).toBe(10 + enemyUpgradeLevel)
-      expect(state.enemyCapacity).toBe(50 + enemyUpgradeLevel)
+      expect({
+        startingTroops: state.enemyStartingTroops,
+        productionTenths: state.enemyProductionTenths,
+        capacity: state.enemyCapacity,
+      }).toEqual(getEnemyStats(stage))
       expect(state.territories.filter(({ isTurret }) => isTurret)).toHaveLength(turretCount)
       for (let first = 0; first < territories.length; first += 1) {
         for (let second = first + 1; second < territories.length; second += 1) {

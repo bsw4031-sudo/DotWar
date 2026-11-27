@@ -1,11 +1,12 @@
-// === 1. Import 영역 ===
-
-// === 2. 타입 및 상수 영역 ===
 /**
  * @file model.ts
  * @title 게임 규칙과 상태
  * @description 전투 상태, 턴 진행, 이동 및 점령 규칙을 정의합니다.
  */
+// === 1. Import 영역 ===
+import { getEnemyStats } from './difficulty'
+
+// === 2. 타입 및 상수 영역 ===
 export type Faction = 'player' | 'enemy' | 'neutral'
 
 export interface Territory {
@@ -278,10 +279,11 @@ export function createInitialGameState(
     random,
     turretTerritoryIndices,
   )
-  const enemyStageLevel = stageDefinition.stage - 1
-  const enemyStartingTroops = 10 + Math.floor(enemyStageLevel / 5) * 5
-  const enemyProductionTenths = 9 + enemyStageLevel * 2
-  const enemyCapacity = DEFAULT_TROOP_CAPACITY + enemyStageLevel * 2
+  const {
+    startingTroops: enemyStartingTroops,
+    productionTenths: enemyProductionTenths,
+    capacity: enemyCapacity,
+  } = getEnemyStats(stageDefinition.stage)
   const territories = territoryTemplates
     .map((template, index) => {
       const isEnemy =
