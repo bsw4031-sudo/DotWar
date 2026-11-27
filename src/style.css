@@ -1581,6 +1581,7 @@ h1 span {
 }
 
 .feedback-form input,
+.feedback-form select,
 .feedback-form textarea {
   width: 100%;
   box-sizing: border-box;
@@ -1595,6 +1596,7 @@ h1 span {
 }
 
 .feedback-form input:focus,
+.feedback-form select:focus,
 .feedback-form textarea:focus {
   outline: 1px solid var(--accent);
   border-color: var(--accent);

@@ -1,9 +1,9 @@
-// === 1. Import 영역 ===
 /**
  * @file App.tsx
  * @title DotWar 앱 루트
- * @description 게임 화면과 플레이 상태, 메뉴 동작을 관리합니다.
+ * @description 게임 화면과 플레이 상태, 메뉴 동작, 개발자용 스테이지 이동을 관리합니다.
  */
+// === 1. Import 영역 ===
 import { useEffect, useReducer, useRef, useState } from 'react'
 import GameScreen from './components/GameScreen'
 import MenuOverlay from './components/MenuOverlay'
@@ -24,6 +24,8 @@ import {
   gameReducer,
   getEnemyMoves,
 } from './game/model'
+import type { GameSettings } from './game/model'
+import { getEnemyMatchedSettings } from './game/devStage'
 import { playSoundEffect } from './game/sound'
 import { supabase } from './supabaseClient.ts'
 
@@ -49,6 +51,8 @@ function App() {
   const [turretGuidePage, setTurretGuidePage] = useState<1 | 2 | null>(null)
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null)
   const [earnedCredits, setEarnedCredits] = useState<number | null>(null)
+  // A developer stage jump plays with borrowed stats and must never touch the saved profile.
+  const [isDevRun, setIsDevRun] = useState(false)
   const gameStateRef = useRef(gameState)
   const rewardedGameRef = useRef(false)
   const pauseStartedAtRef = useRef<number | null>(null)
@@ -96,6 +100,11 @@ function App() {
   useEffect(() => {
     if (screen !== 'game' || !gameState.result || rewardedGameRef.current) return
     rewardedGameRef.current = true
+    if (isDevRun) {
+      // No credits or stage progress, so the original profile is untouched afterwards.
+      setEarnedCredits(0)
+      return
+    }
     const reward = awardGameReward(profile, gameState.result)
     setEarnedCredits(reward.creditsEarned)
     handleProfileChange(reward.profile)
@@ -189,6 +198,7 @@ function App() {
     gamePausedRef.current = false
     setSelectedSourceId(null)
     setIsMenuOpen(false)
+    setIsDevRun(false)
     setScreen('setup')
   }
 
@@ -218,6 +228,7 @@ function App() {
     setSelectedSourceId(null)
     setEarnedCredits(null)
     setIsMenuOpen(false)
+    setIsDevRun(false)
     setScreen('setup')
   }
 
@@ -230,9 +241,24 @@ function App() {
    * Starts a match using the current upgrade levels.
    */
   function handleStartGame(): void {
+    startMatch(profile.currentStage, getGameSettings(profile), false)
+  }
+
+  /**
+   * Jumps straight to a stage from the developer menu with enemy-matched stats.
+   */
+  function handleSelectDevStage(stage: number): void {
+    startMatch(stage, getEnemyMatchedSettings(stage), true)
+  }
+
+  /**
+   * Resets the board for a stage and opens the stage guide when it has one.
+   */
+  function startMatch(stage: number, settings: GameSettings, isDevMatch: boolean): void {
     rewardedGameRef.current = false
-    const showTutorial = profile.currentStage === BASIC_TUTORIAL_STAGE
-    const showTurretGuide = profile.currentStage === TURRET_TUTORIAL_STAGE
+    setIsDevRun(isDevMatch)
+    const showTutorial = stage === BASIC_TUTORIAL_STAGE
+    const showTurretGuide = stage === TURRET_TUTORIAL_STAGE
     const startedAt = Date.now()
     pauseStartedAtRef.current = showTutorial || showTurretGuide ? startedAt : null
     gamePausedRef.current = showTutorial || showTurretGuide
@@ -245,8 +271,8 @@ function App() {
     dispatch({
       type: 'reset',
       now: startedAt,
-      settings: getGameSettings(profile),
-      stage: profile.currentStage,
+      settings,
+      stage,
     })
     setScreen('game')
   }
@@ -268,6 +294,7 @@ function App() {
     gamePausedRef.current = false
     setIsMenuOpen(false)
     setSelectedSourceId(null)
+    setIsDevRun(false)
     setScreen('setup')
   }
 
@@ -326,11 +353,13 @@ function App() {
             isGameOver={Boolean(gameState.result)}
             soundEnabled={profile.soundEnabled}
             storageError={profileState.error}
+            currentStage={profile.currentStage}
             onToggleSound={handleToggleSound}
             onClose={handleCloseMenu}
             onGiveUp={handleGiveUp}
             onSubmitFeedback={handleSubmitFeedback}
             onResetProgress={handleResetProgress}
+            onSelectDevStage={handleSelectDevStage}
           />
         )}
       </>
@@ -343,6 +372,7 @@ function App() {
         gameState={gameState}
         selectedSourceId={selectedSourceId}
         earnedCredits={earnedCredits}
+        isDevRun={isDevRun}
         creditBalance={profile.credits}
         playerCapacity={gameState.playerCapacity}
         isPaused={isMenuOpen || tutorialPage !== null || turretGuidePage !== null}
@@ -357,11 +387,13 @@ function App() {
           isGameOver={Boolean(gameState.result)}
           soundEnabled={profile.soundEnabled}
           storageError={profileState.error}
+          currentStage={gameState.stage}
           onToggleSound={handleToggleSound}
           onClose={handleCloseMenu}
           onGiveUp={handleGiveUp}
           onSubmitFeedback={handleSubmitFeedback}
           onResetProgress={handleResetProgress}
+          onSelectDevStage={handleSelectDevStage}
         />
       )}
       {tutorialPage !== null && (

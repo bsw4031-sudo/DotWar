@@ -1,27 +1,30 @@
-// === 1. Import 영역 ===
 /**
  * @file MenuOverlay.tsx
  * @title 메뉴 팝업
- * @description 설정과 피드백 등 메뉴 화면 및 팝업 UI를 제공합니다.
+ * @description 설정, 피드백, 개발자용 스테이지 선택 등 메뉴 화면 및 팝업 UI를 제공합니다.
  */
+// === 1. Import 영역 ===
 import { useEffect, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
+import StageSelectPanel from './StageSelectPanel'
 import { playSoundEffect } from '../game/sound'
 
 // === 2. 타입 및 상수 영역 ===
 type MenuScreen = 'setup' | 'game'
-type MenuView = 'menu' | 'settings' | 'logout' | 'feedback' | 'resetProgress'
+type MenuView = 'menu' | 'settings' | 'logout' | 'feedback' | 'resetProgress' | 'stageSelect'
 
 interface MenuOverlayProps {
   screen: MenuScreen
   isGameOver: boolean
   soundEnabled: boolean
   storageError: string | null
+  currentStage: number
   onToggleSound: () => void
   onClose: () => void
   onGiveUp: () => void
   onSubmitFeedback: (nickname: string, content: string) => Promise<void>
   onResetProgress: () => void
+  onSelectDevStage: (stage: number) => void
 }
 
 // === 3. 화면 컴포넌트 ===
@@ -33,11 +36,13 @@ function MenuOverlay({
   isGameOver,
   soundEnabled,
   storageError,
+  currentStage,
   onToggleSound,
   onClose,
   onGiveUp,
   onSubmitFeedback,
   onResetProgress,
+  onSelectDevStage,
 }: MenuOverlayProps) {
   const [view, setView] = useState<MenuView>('menu')
   const [nickname, setNickname] = useState('')
@@ -133,6 +138,7 @@ function MenuOverlay({
             <div className="menu-actions">
               <button type="button" onClick={handleOpenSettings}>설정</button>
               <button type="button" onClick={() => { playSoundEffect(soundEnabled, 'click'); setView('feedback') }}>피드백</button>
+              <button type="button" onClick={() => { playSoundEffect(soundEnabled, 'click'); setView('stageSelect') }}>스테이지 선택</button>
               <button className="menu-danger-button" type="button" onClick={() => { playSoundEffect(soundEnabled, 'click'); setView('resetProgress') }}>진행도 초기화</button>
               {screen === 'setup'
                 ? <button type="button" onClick={handleLogout}>로그아웃</button>
@@ -209,6 +215,15 @@ function MenuOverlay({
               </>
             )}
           </>
+        )}
+
+        {view === 'stageSelect' && (
+          <StageSelectPanel
+            currentStage={currentStage}
+            soundEnabled={soundEnabled}
+            onBack={handleBackToMenu}
+            onSelectStage={onSelectDevStage}
+          />
         )}
 
         {view === 'resetProgress' && (

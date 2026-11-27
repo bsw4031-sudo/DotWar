@@ -1,9 +1,9 @@
-// === 1. Import 영역 ===
 /**
  * @file GameScreen.tsx
  * @title 게임 화면
  * @description 전투 지도와 점령 상태, 게임 조작 UI를 표시합니다.
  */
+// === 1. Import 영역 ===
 import TerritoryMap from './TerritoryMap'
 import OverflowMenuButton from './OverflowMenuButton'
 import {
@@ -18,6 +18,7 @@ interface GameScreenProps {
   gameState: GameState
   selectedSourceId: string | null
   earnedCredits: number | null
+  isDevRun: boolean
   creditBalance: number
   playerCapacity: number
   isPaused: boolean
@@ -35,6 +36,7 @@ function GameScreen({
   gameState,
   selectedSourceId,
   earnedCredits,
+  isDevRun,
   creditBalance,
   playerCapacity,
   isPaused,
@@ -47,11 +49,14 @@ function GameScreen({
   const totalTerritories = Math.max(1, factionStats.total)
   const dispatchingSourceIds = gameState.dispatches.map((item) => item.fromId)
   const resultLabel = gameState.result === 'player' ? '작전 성공' : '작전 실패'
-  const resultMessage = gameState.result === 'player'
+  const campaignResultMessage = gameState.result === 'player'
     ? gameState.stage < STAGE_DEFINITIONS.length
       ? `다음 스테이지 ${gameState.stage + 1}이 열렸습니다.`
       : '최종 스테이지를 클리어했습니다.'
     : `${gameState.stage} 스테이지에서 다시 도전하세요.`
+  const resultMessage = isDevRun
+    ? '개발자용 스테이지 이동이라 보상과 진행도는 반영되지 않습니다. 원래 능력치와 크레딧으로 돌아갑니다.'
+    : campaignResultMessage
   const reward = earnedCredits ?? (gameState.result === 'player' ? 50 : 10)
   const capacityByFaction = {
     player: playerCapacity,

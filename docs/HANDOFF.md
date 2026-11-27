@@ -19,13 +19,16 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 
 ## 알려진 문제
 
-- `npm test`: 88개 모두 통과한다(2026-11-27 기준).
+- `npm test`: 94개 모두 통과한다(2026-11-27 기준).
+- `MenuOverlay.tsx`가 약 245줄로 200줄 목표를 넘는다. 피드백, 진행도 초기화 화면도
+  `StageSelectPanel`처럼 별도 컴포넌트로 빼면 줄어든다.
+- 개발자용 스테이지 선택 비밀번호(`4321`)는 번들에 그대로 들어간다. 일반 플레이어가 실수로 여는 것만 막는다.
 - 스테이지 테스트는 고정 난수(`() => 0.37`) 하나로만 맵 배치를 검사한다. 다른 난수에서도
   16개 영토와 포탑 5개가 항상 간격을 지키는지는 아직 확인하지 않았다.
 - Git Bash에서 `npx vitest run`을 실행하면 모든 테스트가 `0 test`와
   `Cannot read properties of undefined (reading 'config')`로 실패한다. PowerShell이나 VS Code 터미널에서
   `npm test`로 실행하면 정상이다. 드라이브 문자 대소문자(`C:/`와 `c:\`) 차이로 vitest가 두 번 로드되는 것으로 추정된다.
-- `App.tsx`, `sound.ts`, `GameScreen.tsx`, `OverflowMenuButton.tsx` 등은 머리 주석보다
+- `sound.ts`, `OverflowMenuButton.tsx` 등은 머리 주석보다
   `// === 1. Import 영역 ===`이 먼저 나와서 AGENTS.md 4.1을 어긴다. 해당 파일을 수정할 때 같이 고친다.
 - 승리/패배 보상(50/10 CR)이 `profile.ts`, `GameScreen.tsx`, `UpgradeScreen.tsx`에 따로 적혀 있다.
 
@@ -39,6 +42,11 @@ AI 도구(Claude Code, Copilot, Codex)를 바꿔가며 작업할 때 상태를 �
 5. `TutorialOverlay`와 `TurretTutorialOverlay`를 공통 가이드 컴포넌트로 통합.
 
 ## 최근 작업 기록
+
+- 2026-11-27 · Claude Code · 메뉴에 개발자용 "스테이지 선택" 추가: 비밀번호 확인 후 스테이지를 골라 바로 시작.
+  `src/game/devStage.ts`(비밀번호, `getEnemyMatchedSettings`)와 테스트, `StageSelectPanel.tsx` 추가.
+  이 판은 플레이어 능력치를 적과 같게 하고(`App.tsx`의 `isDevRun`), 보상과 진행도를 저장하지 않아
+  끝나면 원래 능력치와 크레딧으로 돌아간다. `App.tsx`, `MenuOverlay.tsx`, `GameScreen.tsx` 머리 주석 순서도 수정.
 
 - 2026-11-27 · Claude Code · `refactor/split-model` 브랜치: `model.ts`(약 1300줄)를 `types`, `constants`, `stages`,
   `movement`, `mapGenerator`, `ai`, `combat`, `setup`, `simulation`으로 분리. 함수 본문은 스크립트로 원문 그대로 옮겨서
